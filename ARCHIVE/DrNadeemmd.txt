@@ -1,0 +1,170 @@
+Good catch — right now you only have page.tsx. To actually run + deploy (GoDaddy/Vercel), you need the full project structure.
+Below is the complete production-ready setup 👇
+
+📁 FULL PROJECT STRUCTURE
+nadeem-portfolio/
+├── app/
+│   ├── page.tsx        ✅ (your canvas file)
+│   ├── layout.tsx
+│   └── globals.css
+│
+├── public/
+│   ├── media/          ← ALL images go here
+│   └── docs/           ← PDFs go here
+│
+├── package.json
+├── next.config.js
+├── tailwind.config.js
+├── postcss.config.js
+├── tsconfig.json
+└── README.md
+
+⚙️ 1. package.json
+{
+  "name": "nadeem-portfolio",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "framer-motion": "^11.0.0",
+    "next": "14.2.5",
+    "react": "^18",
+    "react-dom": "^18"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.0",
+    "postcss": "^8",
+    "autoprefixer": "^10",
+    "typescript": "^5"
+  }
+}
+
+⚙️ 2. layout.tsx
+export const metadata = {
+  title: "Dr. Nadeem Ehsan",
+  description: "Engineering Management · Defense Systems · Real Estate · Entrepreneurship",
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
+
+🎨 3. globals.css
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #020617;
+}
+
+⚙️ 4. tailwind.config.js
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+  content: [
+    "./app/**/*.{js,ts,jsx,tsx}",
+  ],
+  theme: {
+    extend: {},
+  },
+  plugins: [],
+};
+
+⚙️ 5. postcss.config.js
+module.exports = {
+  plugins: {
+    tailwindcss: {},
+    autoprefixer: {},
+  },
+};
+
+⚙️ 6. next.config.js
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  images: {
+    unoptimized: true
+  }
+};
+
+module.exports = nextConfig;
+
+⚙️ 7. tsconfig.json
+{
+  "compilerOptions": {
+    "target": "ES6",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "strict": true,
+    "jsx": "preserve",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "esModuleInterop": true
+  }
+}
+
+🖼️ 8. MEDIA (VERY IMPORTANT)
+Put all images here:
+/public/media/
+Rename exactly like this:
+portrait.jfif
+factory.jfif
+panel.jpeg
+seminar.jfif
+phd.jpg
+metropole.jpg
+ieee-paper.jpeg
+award.jpg
+szabist-lecture.png
+
+📄 9. PDF
+/public/docs/metropole-arcade-brochure.pdf
+
+🚀 RUN PROJECT
+npm install
+npm run dev
+
+🌐 DEPLOY (GoDaddy / cPanel)
+Build:
+npm run build
+Upload:
+.next/
+public/
+package.json
+Run:
+npm start
+
+⚠️ WHY YOU HAD ISSUES BEFORE
+You were missing:
+•	❌ Tailwind config
+•	❌ Layout wrapper
+•	❌ PostCSS
+•	❌ Media folder
+•	❌ Next config
+That’s why:
+•	animations broke
+•	images didn’t load
+•	UI felt incomplete
+
+💡 OPTIONAL (NEXT LEVEL)
+If you want, I can generate:
+🔥 Fully downloadable ZIP (real)
+🔥 With all images pre-placed
+🔥 Ready for one-click deploy
+🔥 + 3D WebGL layer (Three.js)
+Just say:
+👉 “give me production zip with assets”
+and I’ll package everything cleanly.

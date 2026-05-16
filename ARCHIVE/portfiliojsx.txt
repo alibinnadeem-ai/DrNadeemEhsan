@@ -1,0 +1,284 @@
+"use client";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  motion,
+  useInView,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
+
+type IconProps = React.SVGProps<SVGSVGElement>;
+type Product = { name: string; detail: string };
+type ProductCategory = { category: string; count: number; description: string; products: Product[] };
+type CardItem = { title: string; subtitle?: string; body?: string; src?: string; alt?: string; href?: string };
+
+function Icon({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
+const ArrowIcon = (props: IconProps) => <Icon className={props.className}><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></Icon>;
+const AwardIcon = (props: IconProps) => <Icon className={props.className}><circle cx="12" cy="8" r="5" /><path d="M8.5 12.5 7 22l5-3 5 3-1.5-9.5" /></Icon>;
+const BookIcon = (props: IconProps) => <Icon className={props.className}><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5z" /><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5z" /></Icon>;
+const BuildingIcon = (props: IconProps) => <Icon className={props.className}><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /><path d="M16 8h2a2 2 0 0 1 2 2v11" /><path d="M8 7h4" /><path d="M8 11h4" /><path d="M8 15h4" /></Icon>;
+const ShieldIcon = (props: IconProps) => <Icon className={props.className}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /><path d="m9 12 2 2 4-5" /></Icon>;
+const SparkIcon = (props: IconProps) => <Icon className={props.className}><path d="M12 3 9.8 8.2 5 10.5l4.8 2.3L12 18l2.2-5.2 4.8-2.3-4.8-2.3z" /><path d="M19 2v4" /><path d="M21 4h-4" /></Icon>;
+const SearchIcon = (props: IconProps) => <Icon className={props.className}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></Icon>;
+
+const images = {
+  portrait: "/media/portrait.jfif",
+  factory: "/media/factory.jfif",
+  panel: "/media/panel.jpeg",
+  seminar: "/media/seminar.jfif",
+  phd: "/media/phd.jpg",
+  metropole: "/media/metropole.jpg",
+  ieee: "/media/ieee-paper.jpeg",
+  award: "/media/award.jpg",
+  szabist: "/media/szabist-lecture.png",
+};
+
+const profile = {
+  name: "Dr. Nadeem Ehsan",
+  title: "Ph.D. · Pride of Performance · Sitara-i-Imtiaz",
+  line: "Engineering Management · Defense Systems · Real Estate · Entrepreneurship",
+  descriptor: "Academic leader, defense systems strategist, researcher, author, consultant, entrepreneur and investor operating across UAV systems, infrastructure, commercial property ownership and national-scale execution.",
+  stats: [
+    ["35+", "Years across technology, UAVs, consulting, academia and industry"],
+    ["120+", "Books and publications in road construction and engineering"],
+    ["8+", "Self-owned commercial construction projects"],
+    ["2003", "Presidential Pride of Performance in Engineering"],
+  ],
+};
+
+const nav = [["Profile", "#profile"], ["Projects", "#projects"], ["Air Blue Mall", "#air-blue-mall"], ["Defense", "#defense"], ["Ventures", "#ventures"], ["Research", "#research"]] as const;
+
+const roles: CardItem[] = [
+  { title: "Engineering Management Educator", subtitle: "Dean · Professor · Mentor", body: "Teaching, mentoring and academic leadership in engineering management, entrepreneurship and project management." },
+  { title: "Defense Systems Strategist", subtitle: "UAV · Counter-UAV · Canis", body: "Chairman of Canis Technology Solutions, focused on UAV systems, counter-UAV products, sensing, tracking and secure systems." },
+  { title: "Real Estate Developer & Owner", subtitle: "Commercial assets · EPC · Consulting", body: "Owner and developer across commercial buildings, malls, resorts and infrastructure-linked real estate assets." },
+  { title: "Researcher & Think Tank Leader", subtitle: "Road construction · management systems", body: "Author and researcher with over 120 works, including the RedEd Book, widely referenced in Pakistan’s road construction sector." },
+];
+
+const education: CardItem[] = [
+  { title: "PhD — Construction Engineering & Management", subtitle: "University of Michigan · 1986–1992", body: "Specialization in Project Management." },
+  { title: "Master of Engineering — Construction Engineering", subtitle: "University of Michigan · 1985–1986" },
+  { title: "Master of Science — Project Management", subtitle: "University of Michigan · 1984–1985" },
+  { title: "Bachelor of Engineering — Civil Engineering", subtitle: "Military College of Engineering, MCE / NUST, Risalpur · 1981" },
+];
+
+const constructionProjects: CardItem[] = [
+  { title: "Google Tower", subtitle: "Shamsabad, Murree Road, Rawalpindi" },
+  { title: "Khan Muhammad Multi-Storey Building", subtitle: "Waris Khan, Murree Road, Rawalpindi" },
+  { title: "BNA GPO Plaza", subtitle: "Opposite Madison Mall, Saddar GPO, Rawalpindi" },
+  { title: "One The Mall", subtitle: "Opposite AFIC, GT Road, Rawalpindi" },
+  { title: "Air Blue Mall", subtitle: "1 Mehfooz Road, Saddar, near Rawalpindi Railway Station" },
+  { title: "Bin Nadeem Tower", subtitle: "Shams Colony, Golra Road, Islamabad" },
+  { title: "Bin Nadeem Resort", subtitle: "Kuldana, Murree" },
+  { title: "Bin Nadeem Farmhouse", subtitle: "Dhan Gali Road, Qutbal, near Fateh Jhang" },
+];
+
+const ventures: CardItem[] = [
+  { title: "Bin Nadeem Associates", subtitle: "Infrastructure consulting", href: "https://binnadeem.com/bnaconsultants/", src: images.factory, alt: "Infrastructure consulting" },
+  { title: "Air Blue Mall", subtitle: "Formerly Metropole Mall", src: images.metropole, alt: "Air Blue Mall management" },
+  { title: "Canis Technology Solutions", subtitle: "Chairman · Defense & technology", href: "https://canistechsol.com", src: images.factory, alt: "Canis Technology Solutions" },
+  { title: "BNA Profiles", subtitle: "uPVC manufacturing", href: "https://binnadeem.com/upvc/", src: images.factory, alt: "BNA Profiles" },
+  { title: "Bin Nadeem Trust", subtitle: "Social impact", href: "https://trust.binnadeem.com", src: images.panel, alt: "Bin Nadeem Trust" },
+  { title: "Perri Drugs", subtitle: "Healthcare and pharmacy" },
+  { title: "The Smile Factory", subtitle: "Dental healthcare" },
+];
+
+const mallFeatures: CardItem[] = [
+  { title: "34.88 Kanals", subtitle: "Urban commercial scale", body: "A major commercial development in Rawalpindi’s urban core." },
+  { title: "Connectivity", subtitle: "1–25 minute access", body: "Bank Road, Mall Road and Railway Station within 1 minute; Murree Road and Metro within 3 minutes; airport within 25 minutes." },
+  { title: "Retail Planning", subtitle: "76 shops + 14 kiosks", body: "Lower ground floor plan includes 76 shops and 14 kiosks; ground floor includes 73 shops." },
+  { title: "Mall Experience", subtitle: "Parking · atriums · food court", body: "Multi-level parking, escalators, air-conditioned atriums, food court and controlled access systems." },
+];
+
+const canisCategories: ProductCategory[] = [
+  { category: "Mission / Solution Packages", count: 6, description: "Integrated UAV mission packages for reconnaissance, observation and field applications.", products: ["LANYING 3B All-day Plus Combination", "LANYING 4B All-day Basic Combination", "LANYING 5G Plus Package", "LANYING 3G Plus Combination", "LANYING 3A Plus Combination", "LANYING 1A Basic Combination"].map((name) => ({ name, detail: "Mission package configured for reconnaissance, day/night observation and field-support applications." })) },
+  { category: "UAV Airframes / Flying Platforms", count: 7, description: "Fixed-wing, multirotor and specialized platforms with varied payload and endurance profiles.", products: [
+    { name: "LANYING 1", detail: "3 kg class airframe with 1520 mm wingspan, up to 160 min flight time and 80 km transmission distance." },
+    { name: "LANYING 3", detail: "10 kg class UAV with 3914 mm span and up to 160 min flight time." },
+    { name: "LANYING 4", detail: "10 kg class platform with up to 70 min flight time and 20–30 km transmission distance." },
+    { name: "LANYING 5", detail: "20 kg class airframe with 2580 mm wingspan, up to 180 min flight time and 80 km transmission distance." },
+    { name: "LANYING 8", detail: "50 kg class multirotor platform with high payload capacity." },
+    { name: "LANYING 12", detail: "100 kg class heavy platform with large payload capacity." },
+    { name: "LANYING M2", detail: "Flying-wing loitering platform with compact body and 1680 mm span." },
+  ]},
+  { category: "Ground Control Stations", count: 1, description: "Ground-based control and coordination systems for UAV operations.", products: [{ name: "Earth Station", detail: "Dual-screen ground station with 13 Ah battery, 4-hour working time and 2.4 GHz operating band." }] },
+  { category: "EO / IR Payloads, Gimbals, Cameras", count: 5, description: "Visible-light, thermal, stabilized and long-range imaging payloads.", products: ["Pan-Tilt Camera LS2", "LANYING VT360R", "LANYING VT360RL", "LANYING M7", "LANYING T50"].map((name) => ({ name, detail: "Visible-light, thermal, stabilized or long-range imaging payload in the Canis portfolio." })) },
+  { category: "Payload Carriers", count: 6, description: "Configurable carrier systems presented at portfolio level.", products: ["Wyvern T2", "Wyvern T4", "Wyvern T6", "Wyvern T4M", "Wyvern T6M", "LS1 Wyvern Carrier"].map((name) => ({ name, detail: "Configurable payload carrier product in the Canis portfolio." })) },
+  { category: "Anti-Drone Countermeasure Devices", count: 13, description: "Portable, fixed and directional counter-UAV systems for controlled-area protection.", products: ["Handheld Countermeasures (single band)", "Handheld Countermeasures (3-band)", "Hand-held gun type anti drone device (6 band)", "Hand-held gun type anti drone device (8 band)", "Shield type anti drone device", "Backpack type anti drone device (400 W)", "Backpack type anti drone device (300 W)", "Chassis type anti drone device", "Spherical anti drone device", "Luggage type anti drone device", "LANYING J1-1500", "LANYING J4-2000", "LANYING J6-2000"].map((name) => ({ name, detail: "Counter-UAV product for controlled-area protection and drone mitigation support." })) },
+  { category: "Drone Detection Devices", count: 6, description: "Detection products for UAV presence and situational awareness.", products: ["Hand-held detection device", "Portable detection device", "Spherical detection device (0–3 km)", "Spherical detection device (0–7 km)", "Spherical detection device (0–10 km)", "D7-10000"].map((name) => ({ name, detail: "Detection product for UAV awareness and monitoring." })) },
+  { category: "Detection + Countermeasure Integrated Systems", count: 6, description: "Integrated detection, identification and countermeasure platforms.", products: ["Hand-held detection and countermeasure device", "Spherical detection and countermeasure device", "Luggage detection and countermeasure device", "LANYING DJS10-5000", "DJS11-5000", "LANYING DJ9-5000"].map((name) => ({ name, detail: "Integrated detection and countermeasure product for layered protection." })) },
+  { category: "Navigation Decoy / Spoofing Devices", count: 2, description: "Navigation-management products for protected zones.", products: ["Fixed decoy device", "LANYING S8-5000"].map((name) => ({ name, detail: "Navigation-management product for protected-zone control." })) },
+  { category: "Radar Systems", count: 2, description: "Three-coordinate radar products for drone detection and protected-area monitoring.", products: [{ name: "LANYING R20-5000", detail: "X-band three-coordinate radar for UAV detection and integration with protection systems." }, { name: "LANYING R20-15000", detail: "15 km class pulse Doppler three-coordinate radar with multi-target capacity." }] },
+  { category: "Tracking / Photoelectric Systems", count: 1, description: "Multi-spectral tracking and photoelectric observation system.", products: [{ name: "VT22-2000", detail: "Non-cooling multi-spectral intelligent tracking camera with visible-light and thermal tracking." }] },
+];
+
+const publications = [
+  "Effects of heavy-vehicle characteristics on pavement response and performance",
+  "Patterns of Empowerment and Leadership Style in Project Environment",
+  "Quantification of Project Execution Complexity and its Effect on Performance of Infrastructure Development Projects",
+  "Professional Ethics in Construction Industry of Pakistan",
+  "Risk Analysis and Management in IT Industry of Pakistan",
+  "Green Energy Solutions for Power Crisis in Pakistan",
+  "Formulation of Road Asset Management System of Pakistan",
+  "Probable causal factors in UAV accidents based on human factor analysis",
+  "Renewable Energy Technologies for Utility Scale Applications in Pakistan",
+  "Cost of Alternative Fuels",
+];
+
+const lectures: CardItem[] = [
+  { title: "Intro to Engineering Project Management", href: "https://www.notion.so/414dd976509340c195ccb2c6f7cc441e?pvs=21", src: images.szabist, alt: "Engineering Project Management lecture" },
+  { title: "Personality Development — Part A", href: "https://www.dailymotion.com/video/x2p6y69", src: images.seminar, alt: "Personality Development Part A" },
+  { title: "Personality Development — Part B", href: "https://www.dailymotion.com/video/x2pep9l", src: images.panel, alt: "Personality Development Part B" },
+  { title: "Compassion", href: "https://www.youtube.com/watch?v=z5EFcAhtcYI", src: images.panel, alt: "Compassion lecture" },
+];
+
+function useAmbientAudio() {
+  const audioRef = useRef<{ context: AudioContext; oscillator: OscillatorNode; gain: GainNode } | null>(null);
+  return (up: boolean) => {
+    if (typeof window === "undefined") return;
+    const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!audioRef.current) {
+      const context = new AudioContextClass();
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = 88;
+      gain.gain.value = 0;
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start();
+      audioRef.current = { context, oscillator, gain };
+    }
+    const { context, gain } = audioRef.current;
+    if (context.state === "suspended") void context.resume();
+    const now = context.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(up ? 0.012 : 0, now + 0.35);
+  };
+}
+
+function LayeredSection({ id, children, className = "", layer = 10 }: { id?: string; children: React.ReactNode; className?: string; layer?: number }) {
+  const reduceMotion = useReducedMotion();
+  const ref = useRef<HTMLElement | null>(null);
+  const isInView = useInView(ref, { margin: "-12% 0px -18% 0px", once: false });
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const y = useTransform(scrollYProgress, [0, 0.5, 1], [reduceMotion ? 0 : 34, 0, reduceMotion ? 0 : -24]);
+  const opacity = useTransform(scrollYProgress, [0, 0.12, 0.86, 1], [0.72, 1, 1, 0.82]);
+  const scale = useTransform(scrollYProgress, [0, 0.5, 1], [0.992, 1, 0.996]);
+
+  return (
+    <motion.section ref={ref} id={id} style={{ y, opacity, scale, zIndex: layer }} data-active={isInView ? "true" : "false"} className={`relative isolate mx-auto max-w-7xl scroll-mt-24 px-4 py-[clamp(3.25rem,5.5vw,6rem)] sm:px-6 lg:px-8 [perspective:1600px] ${className}`}>
+      <motion.div animate={isInView || reduceMotion ? { opacity: 1, y: 0, rotateX: 0 } : { opacity: 0.9, y: 14, rotateX: -1 }} transition={{ duration: 0.5, ease: "easeOut" }} className="relative [transform-style:preserve-3d]">
+        {children}
+      </motion.div>
+    </motion.section>
+  );
+}
+
+function SectionHeading({ kicker, title, body }: { kicker: string; title: string; body?: string }) {
+  return <div className="mb-[clamp(2rem,4vw,3rem)] max-w-4xl"><p className="text-sm font-bold uppercase tracking-[0.35em] text-cyan-200">{kicker}</p><h2 className="mt-4 text-balance text-4xl font-black tracking-tight sm:text-6xl">{title}</h2>{body ? <p className="mt-6 max-w-3xl text-lg leading-8 text-slate-300">{body}</p> : null}</div>;
+}
+
+function GlassCard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <motion.div whileHover={{ y: -10, rotateX: 4, rotateY: -4, scale: 1.015 }} whileTap={{ scale: 0.985 }} transition={{ type: "spring", stiffness: 190, damping: 18 }} className={`group relative transform-gpu overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.065] p-6 shadow-2xl shadow-cyan-950/30 backdrop-blur-xl [transform-style:preserve-3d] [backface-visibility:hidden] will-change-transform ${className}`}><div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(103,232,249,0.18),transparent_40%)] opacity-0 transition duration-500 group-hover:opacity-100" /><div className="relative [transform:translateZ(22px)]">{children}</div></motion.div>;
+}
+
+function ImageCard({ src, alt, title, subtitle }: { src: string; alt: string; title: string; subtitle?: string }) {
+  return <motion.figure whileHover={{ y: -8, scale: 1.015, rotateX: 2 }} transition={{ type: "spring", stiffness: 170, damping: 20 }} className="group relative transform-gpu overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.06] shadow-2xl shadow-cyan-950/30 [transform-style:preserve-3d]"><img src={src} alt={alt} className="h-72 w-full object-cover transition duration-700 group-hover:scale-105" loading="lazy" /><div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/10 to-transparent" /><figcaption className="absolute bottom-0 left-0 right-0 p-6 [transform:translateZ(26px)]"><h3 className="text-2xl font-black">{title}</h3>{subtitle ? <p className="mt-2 text-sm text-slate-300">{subtitle}</p> : null}</figcaption></motion.figure>;
+}
+
+function CinematicCursor() {
+  const reduceMotion = useReducedMotion();
+  const rawX = useMotionValue(-80);
+  const rawY = useMotionValue(-80);
+  const x = useSpring(rawX, { stiffness: 280, damping: 30, mass: 0.45 });
+  const y = useSpring(rawY, { stiffness: 280, damping: 30, mass: 0.45 });
+  const [pressed, setPressed] = useState(false);
+  useEffect(() => {
+    if (reduceMotion || typeof window === "undefined") return;
+    const move = (event: PointerEvent) => { rawX.set(event.clientX - 18); rawY.set(event.clientY - 18); };
+    const down = () => setPressed(true);
+    const up = () => setPressed(false);
+    window.addEventListener("pointermove", move); window.addEventListener("pointerdown", down); window.addEventListener("pointerup", up);
+    return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerdown", down); window.removeEventListener("pointerup", up); };
+  }, [rawX, rawY, reduceMotion]);
+  if (reduceMotion) return null;
+  return <motion.div aria-hidden="true" style={{ x, y }} animate={{ scale: pressed ? 0.72 : 1 }} className="pointer-events-none fixed left-0 top-0 z-[9999] hidden h-9 w-9 rounded-full border border-cyan-200/70 bg-cyan-200/10 shadow-[0_0_36px_rgba(103,232,249,0.35)] mix-blend-screen backdrop-blur-sm lg:block"><span className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-100" /></motion.div>;
+}
+
+function CTAGroup({ primaryHref = "#contact", primary = "Start a Conversation", secondaryHref, secondary }: { primaryHref?: string; primary?: string; secondaryHref?: string; secondary?: string }) {
+  return <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap"><a href={primaryHref} className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-black text-slate-950 shadow-2xl shadow-cyan-500/20 transition hover:scale-[1.02]">{primary} <ArrowIcon className="h-4 w-4" /></a>{secondary && secondaryHref ? <a href={secondaryHref} className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/10 px-6 py-3 text-sm font-black text-white backdrop-blur transition hover:bg-white hover:text-slate-950">{secondary}</a> : null}</div>;
+}
+
+function Background() {
+  const reduceMotion = useReducedMotion();
+  return <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden"><div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,0.18),transparent_34%),radial-gradient(circle_at_80%_20%,rgba(168,85,247,0.18),transparent_30%),linear-gradient(180deg,#030712,#07111f_45%,#020617)]" /><div className="absolute inset-0 opacity-[0.12] [background-image:linear-gradient(rgba(255,255,255,.12)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.12)_1px,transparent_1px)] [background-size:72px_72px]" /><motion.div animate={reduceMotion ? undefined : { y: [0, -28, 0], x: [0, 18, 0] }} transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }} className="absolute left-10 top-20 h-72 w-72 rounded-full bg-cyan-400/25 blur-3xl" /><motion.div animate={reduceMotion ? undefined : { y: [0, 24, 0], x: [0, -18, 0] }} transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }} className="absolute right-0 top-28 h-96 w-96 rounded-full bg-fuchsia-500/15 blur-3xl" /><div className="absolute inset-0 opacity-[0.055] [background-image:linear-gradient(transparent_95%,rgba(255,255,255,.45)_96%)] [background-size:100%_6px]" /></div>;
+}
+
+function Header() {
+  return <header className="fixed left-0 right-0 top-4 z-50 px-4 sm:px-6 lg:px-8"><div className="mx-auto flex h-14 max-w-5xl items-center justify-between rounded-full border border-white/10 bg-slate-950/55 px-3 shadow-2xl shadow-black/30 backdrop-blur-2xl sm:px-4"><a href="#profile" className="flex items-center gap-2" aria-label="Dr. Nadeem Ehsan portfolio home"><span className="grid h-9 w-9 place-items-center rounded-full bg-cyan-300 text-xs font-black text-slate-950 shadow-lg shadow-cyan-400/20">NE</span><span className="hidden text-xs font-semibold tracking-wide text-white/85 sm:block">Dr. Nadeem Ehsan</span></a><nav aria-label="Main navigation" className="hidden items-center rounded-full bg-white/[0.045] p-1 lg:flex">{nav.map(([label, href]) => <a key={href} href={href} className="rounded-full px-3 py-1.5 text-xs font-semibold text-white/65 transition hover:bg-white/10 hover:text-white">{label}</a>)}</nav><a href="#contact" className="rounded-full border border-cyan-300/30 bg-cyan-300/10 px-4 py-2 text-xs font-bold text-cyan-100 transition hover:bg-cyan-300 hover:text-slate-950">Contact</a></div></header>;
+}
+
+function Hero() {
+  return <section id="profile" className="relative z-40 mx-auto grid min-h-screen scroll-mt-24 max-w-7xl items-center gap-10 px-4 pb-[clamp(3rem,5vw,5rem)] pt-[clamp(7rem,10vw,9rem)] sm:px-6 lg:grid-cols-[1.05fr_.95fr] lg:px-8 [perspective:1800px]"><motion.div initial={{ opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: "easeOut" }} className="relative z-10"><div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-4 py-2 text-sm text-cyan-100 backdrop-blur"><SparkIcon className="h-4 w-4" /> Bridging education, industry and national-scale execution</div><p className="mb-4 text-sm font-bold uppercase tracking-[0.35em] text-cyan-200">{profile.title}</p><h1 className="text-balance text-5xl font-black tracking-tight sm:text-7xl lg:text-8xl">{profile.name}</h1><p className="mt-6 text-xl font-bold text-cyan-100">{profile.line}</p><p className="mt-6 max-w-2xl text-lg leading-8 text-slate-300 sm:text-xl">{profile.descriptor}</p><div className="mt-9 flex flex-col gap-3 sm:flex-row"><a href="#projects" className="group inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 font-bold text-slate-950 shadow-2xl shadow-cyan-500/20 transition hover:scale-[1.02]">View Projects <ArrowIcon className="h-4 w-4 transition group-hover:translate-x-1" /></a><a href="#defense" className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/10 px-6 py-3 font-bold text-white backdrop-blur transition hover:bg-white/15">Defense Systems <ShieldIcon className="h-4 w-4" /></a></div></motion.div><motion.div initial={{ opacity: 0, scale: 0.92, rotateY: -12 }} animate={{ opacity: 1, scale: 1, rotateY: 0 }} transition={{ duration: 0.9, ease: "easeOut" }} className="relative z-10 grid gap-4 sm:grid-cols-2 [perspective:1400px]"><motion.div aria-hidden="true" animate={{ rotate: 360 }} transition={{ duration: 38, repeat: Infinity, ease: "linear" }} className="pointer-events-none absolute -inset-3 rounded-[3rem] border border-dashed border-cyan-200/20 sm:-inset-6" /><ImageCard src={images.portrait} alt="Dr. Nadeem Ehsan" title="Dr. Nadeem Ehsan" subtitle="Academic leader · entrepreneur · defense systems strategist" /><GlassCard className="bg-cyan-300/10"><BookIcon className="h-9 w-9 text-cyan-200" /><p className="mt-5 text-sm uppercase tracking-[0.25em] text-cyan-100/70">Author</p><p className="mt-2 text-3xl font-black">120+</p><p className="mt-2 text-sm leading-6 text-slate-300">Books and publications in road construction and engineering.</p></GlassCard><GlassCard className="bg-amber-300/10 sm:col-span-2"><AwardIcon className="h-9 w-9 text-amber-200" /><p className="mt-5 text-sm uppercase tracking-[0.25em] text-cyan-100/70">Honors</p><p className="mt-2 text-2xl font-black">Pride of Performance</p><p className="mt-2 text-sm leading-6 text-slate-300">Sitara-i-Imtiaz · Goodrich Scholar</p></GlassCard></motion.div></section>;
+}
+
+function Stats() { return <LayeredSection layer={12} className="py-[clamp(2rem,3vw,3rem)]"><div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">{profile.stats.map(([value, label]) => <GlassCard key={label}><p className="text-3xl font-black text-white">{value}</p><p className="mt-2 text-sm leading-6 text-slate-300">{label}</p></GlassCard>)}</div></LayeredSection>; }
+
+function ProfileSection() { return <LayeredSection layer={13}><SectionHeading kicker="Profile" title="Engineering management, entrepreneurship, defense systems and real estate development." body="A multidisciplinary career spanning teaching, UAV and counter-UAV systems, real estate ownership, EPC consulting, research and investment." /><CTAGroup primaryHref="#projects" primary="Explore Projects" secondaryHref="#defense" secondary="View Defense Systems" /><div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-4">{roles.map((role) => <GlassCard key={role.title}><p className="text-sm font-bold uppercase tracking-[0.25em] text-cyan-100/70">{role.subtitle}</p><h3 className="mt-3 text-2xl font-black">{role.title}</h3><p className="mt-4 text-sm leading-7 text-slate-300">{role.body}</p></GlassCard>)}</div></LayeredSection>; }
+
+function EducationSection() { return <LayeredSection id="education" layer={14}><SectionHeading kicker="Academics" title="University of Michigan and NUST foundation." body="A formal academic path in project management, construction engineering and civil engineering." /><CTAGroup primaryHref="#research" primary="Explore Research" secondaryHref="#lectures" secondary="Watch Lectures" /><div className="mt-10 grid gap-6 lg:grid-cols-[.65fr_.35fr]"><div className="grid gap-5 md:grid-cols-2">{education.map((item) => <GlassCard key={item.title}><h3 className="text-xl font-black">{item.title}</h3><p className="mt-3 text-sm font-bold text-cyan-100">{item.subtitle}</p>{item.body ? <p className="mt-3 text-sm leading-7 text-slate-300">{item.body}</p> : null}</GlassCard>)}</div><ImageCard src={images.phd} alt="University of Michigan PhD certificate" title="University of Michigan PhD" subtitle="Doctor of Philosophy certificate" /></div></LayeredSection>; }
+
+function ProjectsSection() { return <LayeredSection id="projects" layer={15}><SectionHeading kicker="Construction Portfolio" title="Commercial developments across urban, retail and infrastructure landscapes." body="Self-owned commercial properties and real estate developments across Rawalpindi, Islamabad, Murree and Fateh Jhang." /><CTAGroup primaryHref="#air-blue-mall" primary="View Flagship Mall" secondaryHref="#ventures" secondary="Explore Ventures" /><motion.div aria-hidden="true" initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true }} transition={{ duration: 1.1, ease: "easeOut" }} className="my-8 h-px origin-left bg-gradient-to-r from-cyan-200 via-white/40 to-transparent" /><div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">{constructionProjects.map((item, index) => <GlassCard key={item.title}><p className="text-xs uppercase tracking-[0.3em] text-cyan-200">{String(index + 1).padStart(2, "0")}</p><h3 className="mt-4 text-xl font-black">{item.title}</h3><p className="mt-3 text-sm text-slate-300">{item.subtitle}</p></GlassCard>)}</div></LayeredSection>; }
+
+function AirBlueMallSection() { return <LayeredSection id="air-blue-mall" layer={16} className="max-w-none overflow-hidden lg:overflow-visible"><div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_50%_0%,rgba(251,191,36,0.18),transparent_35%),linear-gradient(180deg,transparent,#020617_92%)]" /><div className="mx-auto max-w-7xl"><SectionHeading kicker="Flagship Venture" title="Air Blue Mall" body="Formerly known as Metropole Mall / Metropole Arcade — a commercial, retail and lifestyle destination in Rawalpindi." /><CTAGroup primaryHref="#contact" primary="Discuss Commercial Projects" secondaryHref="#projects" secondary="Back to Properties" /><div className="mt-10 grid gap-6 lg:grid-cols-[.9fr_1.1fr]"><ImageCard src={images.metropole} alt="Air Blue Mall management board" title="Air Blue Mall" subtitle="Formerly Metropole Mall" /><GlassCard className="bg-amber-300/10"><BuildingIcon className="h-10 w-10 text-amber-200" /><h3 className="mt-6 text-3xl font-black">34.88 Kanals · Rawalpindi Urban Core</h3><p className="mt-4 text-sm leading-7 text-slate-300">A major commercial development positioned around retail, food court, atriums, controlled access, parking, escalators, power backup and high-footfall connectivity.</p></GlassCard></div><div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-4">{mallFeatures.map((item) => <GlassCard key={item.title}><h3 className="text-2xl font-black">{item.title}</h3><p className="mt-2 text-sm font-bold text-cyan-100">{item.subtitle}</p><p className="mt-4 text-sm leading-7 text-slate-300">{item.body}</p></GlassCard>)}</div><div className="mt-10 overflow-hidden rounded-[3rem] border border-white/10 bg-slate-950/70 shadow-2xl shadow-amber-950/30"><object data="/docs/metropole-arcade-brochure.pdf" type="application/pdf" className="h-[620px] w-full bg-white"><iframe src="/docs/metropole-arcade-brochure.pdf" title="Air Blue Mall brochure" className="h-[620px] w-full bg-white" /></object></div></div></LayeredSection>; }
+
+function DefenseSection() {
+  const [activeCategory, setActiveCategory] = useState<ProductCategory>(canisCategories[0]);
+  const [activeProduct, setActiveProduct] = useState<Product>(canisCategories[0].products[0]);
+  const totalProducts = canisCategories.reduce((sum, item) => sum + item.count, 0);
+  const selectCategory = (category: ProductCategory) => { setActiveCategory(category); setActiveProduct(category.products[0]); };
+  return <LayeredSection id="defense" layer={17} className="max-w-none overflow-hidden lg:overflow-visible"><div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_20%_10%,rgba(16,185,129,0.18),transparent_28%),radial-gradient(circle_at_80%_35%,rgba(34,211,238,0.16),transparent_30%),linear-gradient(180deg,#020617,#03110e_55%,#020617)]" /><div className="mx-auto max-w-7xl"><div className="mb-12 grid gap-10 lg:grid-cols-[.9fr_1.1fr] lg:items-end"><div><p className="text-sm font-black uppercase tracking-[0.35em] text-emerald-200">Canis Technology Solutions</p><h2 className="mt-4 text-5xl font-black tracking-tight sm:text-7xl">Defense Systems</h2><p className="mt-6 max-w-3xl text-lg leading-8 text-slate-300">Chairman of Canis Technology Solutions. The product portfolio spans UAV platforms, payloads, detection systems, counter-UAV devices, radar, tracking systems, ground stations and integrated protection packages.</p><CTAGroup primaryHref="#contact" primary="Connect About Canis" secondaryHref="#ventures" secondary="View Ventures" /></div><GlassCard className="border-emerald-300/20 bg-emerald-300/10"><ShieldIcon className="h-10 w-10 text-emerald-200" /><h3 className="mt-6 text-3xl font-black">Canis Product Portfolio</h3><p className="mt-4 text-sm leading-7 text-slate-300">{totalProducts} products across {canisCategories.length} categories.</p><a href="https://canistechsol.com/products" target="_blank" rel="noreferrer" className="mt-6 inline-flex rounded-full bg-emerald-200 px-5 py-3 text-sm font-black text-slate-950 transition hover:scale-[1.02]">View Products</a></GlassCard></div><GlassCard className="mb-10"><p className="text-sm font-black uppercase tracking-[0.28em] text-cyan-100/70">Defense Background</p><h3 className="mt-3 text-2xl font-black">Shahpar UAV Program</h3><p className="mt-3 max-w-4xl text-sm leading-7 text-slate-300">Dr. Nadeem Ehsan contributed to national UAV development through leadership roles before Canis Technology Solutions. Shahpar is referenced as part of his defense-sector background, not as a Canis product.</p></GlassCard><div className="grid gap-8 lg:grid-cols-[.42fr_.58fr]"><div className="space-y-3">{canisCategories.map((item) => <button key={item.category} type="button" onClick={() => selectCategory(item)} className={`w-full rounded-[1.5rem] border px-5 py-4 text-left transition ${activeCategory.category === item.category ? "border-emerald-200 bg-emerald-200 text-slate-950" : "border-white/10 bg-white/[0.06] text-white hover:bg-white/10"}`}><div className="flex items-center justify-between gap-4"><span className="font-black">{item.category}</span><span className={`rounded-full px-3 py-1 text-xs font-black ${activeCategory.category === item.category ? "bg-slate-950 text-emerald-200" : "bg-emerald-300/10 text-emerald-100"}`}>{item.count}</span></div></button>)}</div><motion.article key={activeCategory.category} initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.45, ease: "easeOut" }} className="rounded-[3rem] border border-emerald-300/20 bg-slate-950/70 p-6 shadow-2xl shadow-emerald-950/30 backdrop-blur-2xl sm:p-8"><p className="text-sm font-black uppercase tracking-[0.28em] text-emerald-200">Selected Category</p><h3 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">{activeCategory.category}</h3><p className="mt-4 max-w-3xl text-sm leading-7 text-slate-300">{activeCategory.description}</p><div className="mt-8 grid gap-3 sm:grid-cols-2">{activeCategory.products.map((product) => <motion.button key={product.name} type="button" onClick={() => setActiveProduct(product)} whileHover={{ y: -3, scale: 1.01 }} whileTap={{ scale: 0.98 }} className={`rounded-2xl border p-4 text-left transition ${activeProduct.name === product.name ? "border-emerald-200 bg-emerald-200 text-slate-950" : "border-white/10 bg-white/[0.06] text-white hover:border-emerald-200/40 hover:bg-white/10"}`}><p className="text-sm font-bold">{product.name}</p></motion.button>)}</div><motion.div key={activeProduct.name} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28 }} className="mt-8 rounded-[2rem] border border-emerald-300/20 bg-emerald-300/[0.08] p-6"><p className="text-xs font-black uppercase tracking-[0.25em] text-emerald-100/70">Product Detail</p><h4 className="mt-3 text-2xl font-black text-white">{activeProduct.name}</h4><p className="mt-3 text-sm leading-7 text-slate-300">{activeProduct.detail}</p></motion.div></motion.article></div></div></LayeredSection>;
+}
+
+function VenturesSection() {
+  const [active, setActive] = useState<CardItem>(ventures[0]);
+  return <LayeredSection id="ventures" layer={18}><SectionHeading kicker="Strategic Ventures" title="Real estate, consulting, defense technology, manufacturing, healthcare and investment." body="Air Blue Mall anchors the venture story alongside BNA, Canis Technology Solutions, BNA Profiles, Bin Nadeem Trust, Perri Drugs and The Smile Factory." /><CTAGroup primaryHref="#contact" primary="Connect on Ventures" secondaryHref="#air-blue-mall" secondary="Flagship Development" /><div className="mt-10 grid gap-6 lg:grid-cols-[.38fr_.62fr]"><div className="space-y-3">{ventures.map((item) => <button key={item.title} type="button" onClick={() => setActive(item)} className={`w-full rounded-[1.5rem] border px-5 py-4 text-left transition ${active.title === item.title ? "border-cyan-200 bg-cyan-200 text-slate-950" : "border-white/10 bg-white/[0.06] text-white hover:bg-white/10"}`}><p className="text-sm font-black uppercase tracking-[0.2em] opacity-70">{item.subtitle}</p><p className="mt-1 font-black">{item.title}</p></button>)}</div><motion.article key={active.title} initial={{ opacity: 0, scale: 0.98, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.45, ease: "easeOut" }} className="overflow-hidden rounded-[3rem] border border-white/10 bg-white/[0.06] shadow-2xl shadow-cyan-950/30 backdrop-blur-2xl">{active.src ? <img src={active.src} alt={active.alt ?? active.title} className="h-[360px] w-full object-cover" /> : null}<div className="p-8"><p className="text-sm font-black uppercase tracking-[0.28em] text-cyan-100/80">{active.subtitle}</p><h3 className="mt-3 text-4xl font-black tracking-tight">{active.title}</h3>{active.body ? <p className="mt-5 text-base leading-8 text-slate-200">{active.body}</p> : null}{active.href ? <a href={active.href} target="_blank" rel="noreferrer" className="mt-6 inline-flex rounded-full bg-white px-5 py-3 text-sm font-black text-slate-950">Open Platform</a> : null}</div></motion.article></div></LayeredSection>;
+}
+
+function LecturesSection() {
+  const [active, setActive] = useState<string | null>(null);
+  const fadeAmbient = useAmbientAudio();
+  return <LayeredSection id="lectures" layer={19}><SectionHeading kicker="Talks & Lectures" title="Lectures, seminars and public sessions." /><CTAGroup primaryHref="tel:+923008540914" primary="Call for Speaking" secondaryHref="mailto:m4nadeem@yahoo.com" secondary="Email Inquiry" /><div className="relative mt-10" onMouseEnter={() => fadeAmbient(true)} onMouseLeave={() => fadeAmbient(false)} onFocus={() => fadeAmbient(true)} onBlur={() => fadeAmbient(false)}><div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-[#020617] to-transparent" /><div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-[#020617] to-transparent" /><div className="flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth pb-6 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{lectures.map((item) => { const isActive = active === item.title; const isYouTube = item.href?.includes("youtube"); const isDailyMotion = item.href?.includes("dailymotion"); const embed = isYouTube ? item.href?.replace("watch?v=", "embed/") : isDailyMotion ? item.href?.replace("/video/", "/embed/video/") : item.href; return <motion.article key={item.title} tabIndex={0} onMouseEnter={() => setActive(item.title)} onMouseLeave={() => setActive(null)} onFocus={() => setActive(item.title)} onBlur={() => setActive(null)} whileHover={{ scale: 1.035, y: -8 }} transition={{ type: "spring", stiffness: 180, damping: 20 }} className="relative min-w-[82vw] snap-center overflow-hidden rounded-[2rem] border border-white/10 bg-slate-950/70 shadow-2xl shadow-cyan-950/30 outline-none focus-visible:ring-4 focus-visible:ring-cyan-300 sm:min-w-[430px]"><div className="relative h-[250px] w-full overflow-hidden">{!isActive ? <img src={item.src ?? images.panel} alt={item.alt ?? item.title} className="h-full w-full object-cover" /> : embed ? <iframe src={`${embed}${isYouTube ? "?autoplay=1&mute=1&playsinline=1" : isDailyMotion ? "?autoplay=1&mute=1" : ""}`} title={item.title} className="h-full w-full" allow="autoplay; encrypted-media; picture-in-picture" /> : null}<div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" /><span className="absolute left-5 top-5 rounded-full bg-white/15 px-3 py-1 text-xs font-black uppercase tracking-[0.2em] text-white backdrop-blur-xl">{isActive ? "Preview" : "Lecture"}</span></div><div className="p-5"><h3 className="text-xl font-black leading-tight">{item.title}</h3><a href={item.href} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-cyan-100 hover:text-white">Watch full <ArrowIcon className="h-4 w-4" /></a></div></motion.article>; })}</div></div></LayeredSection>;
+}
+
+function GallerySection() { return <LayeredSection layer={20}><SectionHeading kicker="Visual Archive" title="Moments across academia, ventures, publications and public engagements." /><div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4"><ImageCard src={images.seminar} alt="Seminar" title="Seminar Leadership" /><ImageCard src={images.panel} alt="Panel" title="Panel & Conference Work" /><ImageCard src={images.factory} alt="Factory visit" title="Industry Presence" /><ImageCard src={images.ieee} alt="IEEE publication" title="IEEE Access Publication" /><ImageCard src={images.award} alt="Award ceremony" title="Recognition Moment" /><ImageCard src={images.metropole} alt="Metropole management" title="Metropole / Air Blue Mall" /><ImageCard src={images.szabist} alt="SZABIST lecture" title="SZABIST Lecture" /></div></LayeredSection>; }
+
+function ResearchSection() {
+  const [query, setQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  const filtered = useMemo(() => publications.filter((item) => item.toLowerCase().includes(query.toLowerCase())), [query]);
+  const visible = showAll ? filtered : filtered.slice(0, 6);
+  return <LayeredSection id="research" layer={21}><div className="mb-8 grid gap-6 lg:grid-cols-[1.15fr_.85fr]"><ImageCard src={images.ieee} alt="IEEE publication" title="Research Archive" subtitle="Road construction, engineering management and applied research" /><GlassCard><BookIcon className="h-8 w-8 text-cyan-200" /><h3 className="mt-5 text-2xl font-black">Road Construction, Engineering and Applied Research</h3><p className="mt-3 text-sm leading-7 text-slate-300">A research profile spanning road construction, pavement systems, project management, technology, infrastructure and organizational systems.</p><p className="mt-4 rounded-full bg-cyan-300/10 px-4 py-2 text-sm font-bold text-cyan-100">120+ books and publications</p></GlassCard></div><div className="rounded-[2.5rem] border border-white/10 bg-white/[0.06] p-6 backdrop-blur-2xl sm:p-10"><div className="mb-8 grid gap-6 lg:grid-cols-[.9fr_1.1fr]"><SectionHeading kicker="Research" title="Publication archive." body="Search selected works covering pavement systems, project management, IT, quality, UAVs, construction, telecom and renewable energy." /><label className="relative block self-end"><span className="sr-only">Search publications</span><SearchIcon className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" /><input value={query} onChange={(event) => { setQuery(event.target.value); setShowAll(true); }} placeholder="Search publications..." className="w-full rounded-full border border-white/10 bg-slate-950/60 py-4 pl-12 pr-5 text-white outline-none ring-cyan-300/30 transition placeholder:text-slate-500 focus:border-cyan-200/60 focus:ring-4" /></label></div><div className="grid gap-4 md:grid-cols-2">{visible.map((item, index) => <motion.article key={item} initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="rounded-[1.5rem] border border-white/10 bg-slate-950/45 p-5"><p className="text-xs font-black uppercase tracking-[0.2em] text-cyan-100/70">{String(index + 1).padStart(2, "0")}</p><h3 className="mt-3 font-bold text-white">{item}</h3></motion.article>)}</div>{!showAll && filtered.length > visible.length ? <div className="mt-8 text-center"><button type="button" onClick={() => setShowAll(true)} className="rounded-full bg-cyan-200 px-6 py-3 font-black text-slate-950 transition hover:scale-[1.02]">Show more research</button></div> : null}</div></LayeredSection>;
+}
+
+function AwardsSection() { return <LayeredSection layer={22}><SectionHeading kicker="Awards" title="Academic and national recognitions." /><CTAGroup primaryHref="#contact" primary="Request Profile" secondaryHref="#research" secondary="View Research" /><div className="mt-10 grid gap-6 md:grid-cols-3"><GlassCard><div className="text-5xl">🏅</div><h3 className="mt-6 text-2xl font-black">Presidential Pride of Performance</h3><p className="mt-4 text-sm leading-7 text-slate-300">Awarded in 2003 in the field of Engineering.</p></GlassCard><GlassCard><div className="text-5xl">🎖️</div><h3 className="mt-6 text-2xl font-black">Sitara-i-Imtiaz Military</h3><p className="mt-4 text-sm leading-7 text-slate-300">Awarded for meritorious color service in Pakistan Army.</p></GlassCard><GlassCard><div className="text-5xl">💰</div><h3 className="mt-6 text-2xl font-black">Goodrich Scholarship</h3><p className="mt-4 text-sm leading-7 text-slate-300">University of Michigan, Construction Management Department, 1991.</p></GlassCard></div></LayeredSection>; }
+
+function ContactSection() { return <LayeredSection id="contact" layer={23}><div className="rounded-[2.5rem] border border-cyan-200/20 bg-gradient-to-br from-cyan-300/15 via-white/[0.06] to-fuchsia-400/15 p-8 text-center shadow-2xl shadow-cyan-950/40 backdrop-blur-2xl sm:p-14"><p className="text-sm font-bold uppercase tracking-[0.35em] text-cyan-100">Contact</p><h2 className="mx-auto mt-4 max-w-4xl text-4xl font-black tracking-tight sm:text-6xl">Connect with Dr. Nadeem Ehsan.</h2><p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-slate-300">Academic leadership, engineering management, commercial development, Canis Technology Solutions, lectures, research and consulting inquiries.</p><div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap"><a className="inline-flex items-center justify-center gap-2 rounded-full bg-cyan-200 px-6 py-3 font-black text-slate-950 transition hover:scale-[1.02]" href="tel:+923008540914">Call +92 300 8540914</a><a className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/10 px-6 py-3 font-black text-white transition hover:bg-white hover:text-slate-950" href="mailto:m4nadeem@yahoo.com">m4nadeem@yahoo.com</a><a className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/10 px-6 py-3 font-black text-white transition hover:bg-white hover:text-slate-950" href="https://pk.linkedin.com/in/drnadeemehsan" target="_blank" rel="noreferrer">LinkedIn</a><a className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/10 px-6 py-3 font-black text-white transition hover:bg-white hover:text-slate-950" href="https://poplme.co/drnadeemehsan" target="_blank" rel="noreferrer">Professional Archive</a></div></div></LayeredSection>; }
+
+export default function Page() {
+  return <main id="main-content" className="min-h-screen scroll-smooth overflow-x-hidden bg-[#020617] text-white selection:bg-cyan-300 selection:text-slate-950"><a href="#profile" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-5 focus:py-3 focus:text-slate-950">Skip to main content</a><CinematicCursor /><Background /><Header /><Hero /><Stats /><ProfileSection /><EducationSection /><ProjectsSection /><AirBlueMallSection /><DefenseSection /><VenturesSection /><LecturesSection /><GallerySection /><ResearchSection /><AwardsSection /><ContactSection /></main>;
+}
